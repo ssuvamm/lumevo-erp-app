@@ -18,10 +18,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
@@ -116,7 +119,8 @@ fun Root(app: App) {
     Box(Modifier.fillMaxSize().background(erp.canvas)) {
         if (app.boot == null) SignInScreen(app) else {
             BackHandler { app.back() }
-            Column(Modifier.fillMaxSize()) {
+            // In landscape the camera cutout and the system buttons are at the sides.
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal))) {
                 Stack(app, Modifier.weight(1f))
                 // Typing needs the room more than the tabs do.
                 if (app.stack.size <= 1 && !WindowInsets.isImeVisible) TabBar(app)
@@ -137,14 +141,27 @@ private fun Stack(app: App, modifier: Modifier) {
     val top = app.stack.lastOrNull() ?: return
     var depth by remember { mutableIntStateOf(app.stack.size) }
     val forward = app.stack.size >= depth
-    AnimatedContent(top, modifier, contentKey = { it.id }, label = "screen", transitionSpec = {
-        val from = if (forward) 1 else -1
-        (slideInHorizontally(tween(230)) { it / 7 * from } + fadeIn(tween(180))) togetherWith fadeOut(tween(110))
-    }) { entry ->
-        // Bottom insets belong to the tab bar on the four main screens.
-        val root = app.stack.size <= 1
-        holder.SaveableStateProvider(entry.id) {
-            Box(if (root) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier) { Show(app, entry) }
+    // On a wide screen a list stays beside the document chosen from it. Large text needs a wider one.
+    val scale = (LocalDensity.current.fontScale * Type.chosen.scale).coerceIn(1f, 1.5f)
+    val at = app.stack.indexOfLast { it.screen !is Screen.Doc && it.screen !is Screen.Draft }
+    val list = app.stack.getOrNull(at)?.takeIf { it.screen is Screen.Listing && LocalConfiguration.current.screenWidthDp >= 720 * scale }
+    // The screen on top stays in the same place with or without a list beside it, so turning the device keeps its state.
+    Row(modifier) {
+        if (list != null) {
+            key(list.id) { Box(Modifier.width(340.dp * scale)) { holder.SaveableStateProvider(list.id) { Show(app, list) } } }
+            VerticalDivider(thickness = 1.dp, color = erp.line)
+        }
+        AnimatedContent(top, Modifier.weight(1f).fillMaxHeight(), contentKey = { it.id }, label = "screen", transitionSpec = {
+            val from = if (forward) 1 else -1
+            (slideInHorizontally(tween(230)) { it / 7 * from } + fadeIn(tween(180))) togetherWith fadeOut(tween(110))
+        }) { entry ->
+            // Bottom insets belong to the tab bar on the four main screens.
+            val root = app.stack.size <= 1
+            // The list in the pane is never composed a second time here.
+            if (entry === list) Box(Modifier.fillMaxSize(), Alignment.Center) { Empty("file-text", "Nothing open", "What you choose in the list opens here.") }
+            else holder.SaveableStateProvider(entry.id) {
+                Box(if (root) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier) { Show(app, entry) }
+            }
         }
     }
     LaunchedEffect(app.stack.size) { depth = app.stack.size }

@@ -28,7 +28,11 @@ fun ListModel.each(past: String, step: Int = STEP, send: suspend (List<String>) 
     val sample = app.demo
     progress = 0 to all.size
     // It goes on when the list is left, but never into another account.
-    app.run(app.scope, { progress = null; reload() }) {
+    app.run(app.scope, {
+        progress = null
+        if (app.account.identity == who && app.demo == sample) app.reread(dt, all.toSet() - picked, past == "deleted")
+        reload(keep = rows.size)
+    }) {
         val failed = mutableListOf<String>()
         var reason = ""
         for (part in all.chunked(step)) {

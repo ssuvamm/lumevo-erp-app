@@ -27,7 +27,7 @@ import org.json.JSONObject
 
 @Composable
 fun RootTitle(text: String, action: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 60.dp).padding(start = gutter, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.readable().statusBarsPadding().heightIn(min = 60.dp).padding(start = gutter, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(text, Type.display, modifier = Modifier.weight(1f).semantics { heading() })
         action()
     }
@@ -64,7 +64,7 @@ fun SearchScreen(app: App, entry: Entry) {
         // The search knows only names. Amount, date and status tell two orders of one customer apart.
         for ((dt, same) in found.orEmpty().groupBy { it.str("doctype") }.entries.take(5)) try { faces = faces + (dt to app.listRows(dt, same.map { it.str("name") }.distinct())) } catch (_: ErpError) { /* The name is enough. */ }
     }
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().readable().imePadding()) {
         Row(Modifier.statusBarsPadding().padding(start = 4.dp, end = gutter, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("arrow-left", "Back") { app.back() }
             SearchBox(query, "Orders, items, people, reports", Modifier.weight(1f), scan = if (app.can("read", "Item")) ({ app.go(Screen.Tool("scan")) }) else null) { query = it }
@@ -145,7 +145,7 @@ fun AlertsScreen(app: App, entry: Entry) {
     Column(Modifier.fillMaxSize()) {
         RootTitle("Alerts") { if (app.writable && list.orEmpty().any { !it.flag("read") }) Btn("Mark all read", look = Look.Quiet) { read(null) } }
         PullToRefreshBox(load.busy && list != null, { load.reload() }, Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(gutter, 0.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.fillMaxSize().readable(), contentPadding = PaddingValues(gutter, 0.dp, gutter, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
                     list == null && load.error != null -> item { Failure(load.error) { load.reload() } }
                     list == null -> item { Skeleton(6) }
@@ -181,7 +181,7 @@ fun ProfileScreen(app: App) {
     var sizing by remember { mutableStateOf(false) }
     var shading by remember { mutableStateOf(false) }
     val activity = app.activity
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).readable()) {
         RootTitle("Profile")
         Column(Modifier.padding(horizontal = gutter), Arrangement.spacedBy(16.dp)) {
             Column {

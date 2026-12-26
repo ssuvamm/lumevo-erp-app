@@ -72,7 +72,7 @@ fun HomeScreen(app: App, entry: Entry) {
             entry.scope.launch { app.refreshBoot(); job?.reload(); refreshing = false }
         }, Modifier.weight(1f).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(erp.canvas)) {
             // Short enough to need no lazy list, which would keep a job that loads late out of sight above.
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).readable().padding(bottom = 24.dp)) {
                 job?.data?.firstOrNull()?.let { Box(Modifier.padding(start = gutter, end = gutter, top = 14.dp)) { RunningJob(app, it) } }
                 run {
                     Column(Modifier.padding(top = if (groups.size > 1) 8.dp else 14.dp)) {
@@ -96,7 +96,7 @@ fun HomeScreen(app: App, entry: Entry) {
 
 @Composable
 private fun HomeHeader(app: App, boot: JSONObject) {
-    Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 16.dp)) {
+    Column(Modifier.statusBarsPadding().readable().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Txt(app.defaults.str("company").ifBlank { app.host }, Type.title, Color.White, Modifier.semantics { heading() }, 1, fit = true)

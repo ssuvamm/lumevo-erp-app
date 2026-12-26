@@ -239,13 +239,15 @@ fun ReportScreen(app: App, entry: Entry, name: String, preset: JSONObject) {
     var sheet by remember { mutableStateOf("") }
     LaunchedEffect(m.busy) { if (!m.busy && !m.ran && m.missing.isNotEmpty() && m.error == null) sheet = "filters" }
     val across = rememberScrollState()
-    val room = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
     val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale * Type.chosen.scale
+    // A report takes the usual column, and more of a wide screen only when its own columns need it.
+    val room = remember(m.columns, m.text, screen, scale) { minOf(screen, maxOf(column, widths(m.columns, m.text, 0.dp, scale).fold(2.dp) { a, b -> a + b })) }
     val sizes = remember(m.columns, m.text, room, scale) { widths(m.columns, m.text, room, scale) }
     Page(app, name, actions = {
         if (m.fields.isNotEmpty()) IconBtn("list-filter", "Filters") { sheet = "filters" }
         IconBtn("ellipsis-vertical", "More") { sheet = "more" }
-    }, bottom = { if (m.totals && m.text.isNotEmpty() && m.error == null) TotalRow(m, across, sizes) }) { pad ->
+    }, bottom = { if (m.totals && m.text.isNotEmpty() && m.error == null) TotalRow(m, across, sizes, room) }, width = room) { pad ->
         when {
             m.error != null -> Box(Modifier.padding(pad)) { Failure(m.error) { m.run() } }
             m.busy && m.text.isEmpty() -> Skeleton(9, Modifier.padding(pad).padding(gutter, 4.dp))
@@ -345,11 +347,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reportTable(app: App,
 
 /** What it all adds up to stays in sight, and moves sideways with the table. */
 @Composable
-private fun TotalRow(m: ReportModel, across: ScrollState, sizes: List<Dp>) {
+private fun TotalRow(m: ReportModel, across: ScrollState, sizes: List<Dp>, room: Dp) {
     val cells = m.text.lastOrNull() ?: return
     Column(Modifier.background(erp.field)) {
         HorizontalDivider(thickness = 1.dp, color = erp.edge)
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.readable(room).navigationBarsPadding().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(plain(cells.getOrNull(0).orEmpty()).ifBlank { "Total" }, Type.smallStrong, modifier = Modifier.width(sizes[0]).padding(start = gutter, end = 8.dp), lines = 1)
             Row(Modifier.horizontalScroll(across)) {
                 for (n in 1 until m.columns.size) Txt(plain(cells.getOrNull(n).orEmpty()), Type.smallStrong, modifier = Modifier.width(sizes[n]).padding(horizontal = 8.dp), lines = 1, align = if (rightAligned(m.columns[n])) TextAlign.End else null)

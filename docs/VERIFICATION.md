@@ -33,7 +33,7 @@ Phone: realme RMX3031, Android 13. Test site: ERPNext v16.64.0 in Docker on a de
 - **Sign-in variety.** Password with a code, company single sign-on.
 - **Self-update.** The signed 0.1.0 reads the published update feed and accepts its signature. Going from one version to the next needs a second release.
 - **Slow mobile networks**, and documents with hundreds of rows.
-- **Other phones.** Everything ran on one. TalkBack, tablets and landscape are untested.
+- **Other phones.** Everything ran on one. TalkBack, tablets and landscape are untested on a real device; the list-beside-document layout was only tried on an emulator with sample data.
 
 ## Known limits
 
@@ -55,6 +55,7 @@ Use the sample workshop, or a throwaway site with a signed build that allows cha
 | Shop floor | Start, pause and resume a job, record output, move materials, record production, stock check, scan a batch |
 | Offline | Save a new draft with no connection, reconnect, send it, and change the same document in the desk first |
 | Reports | Filters, sorting, sideways scrolling, export |
+| Wide screens | On a tablet and a phone in landscape: choose rows with a list beside the document, rotate while editing, try another row with unsaved changes, submit and watch the row, create and delete one, act on several with one open, Back; then Home, a narrow and a wide report |
 | Alerts | Receive one with the app closed, open it, mark all as read |
 | Looks | Light, dark, largest text, TalkBack on the sign-in, list, document and form screens |
 | Updates | Upgrade from one signed version to the next, and refuse a tampered file |

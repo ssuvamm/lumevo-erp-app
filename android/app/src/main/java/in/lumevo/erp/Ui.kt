@@ -59,6 +59,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 val gutter = 16.dp
+/** Wider than this, a line is hard to follow from one end to the other. */
+val column = 720.dp
+
+/** A column in the middle of a wide screen. A narrow one is filled as before. */
+fun Modifier.readable(max: Dp = column) = fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max).fillMaxWidth()
 
 @Composable
 fun Txt(
@@ -74,13 +79,13 @@ val roomy: Boolean @Composable get() = androidx.compose.ui.platform.LocalDensity
 fun Page(
     app: App, title: String, subtitle: String = "", back: Boolean = true, onTitle: (() -> Unit)? = null, onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}, bottom: @Composable () -> Unit = {}, fab: @Composable () -> Unit = {},
-    content: @Composable (PaddingValues) -> Unit
+    width: Dp = column, content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
         containerColor = erp.canvas, contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets.ime),
         topBar = {
             Column(Modifier.background(erp.canvas).statusBarsPadding()) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.readable(width).heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (back) IconBtn("arrow-left", "Back") { if (onBack != null) onBack() else app.back() } else Spacer(Modifier.width(12.dp))
                     val open = if (onTitle == null) Modifier else
                         Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Switch screen", onClick = onTitle)
@@ -98,7 +103,7 @@ fun Page(
                 if (app.offline) Banner("cloud-off", "Offline. Showing what is saved on this phone.")
             }
         },
-        bottomBar = bottom, floatingActionButton = fab, content = content
+        bottomBar = bottom, floatingActionButton = fab, content = { pad -> Box(Modifier.readable(width)) { content(pad) } }
     )
 }
 
@@ -445,7 +450,7 @@ fun NewButton(label: String, onClick: () -> Unit) = IconButton(onClick, Modifier
 fun ActionBar(content: @Composable RowScope.() -> Unit) {
     Column(Modifier.background(erp.card)) {
         HorizontalDivider(thickness = 1.dp, color = erp.line)
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = gutter, vertical = 10.dp),
+        Row(Modifier.readable().navigationBarsPadding().imePadding().padding(horizontal = gutter, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }
