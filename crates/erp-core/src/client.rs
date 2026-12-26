@@ -165,10 +165,17 @@ async fn authenticated(
 }
 
 async fn desk(site: &str, session: &mut Session) -> Result<Value> {
-    let request = http()?
-        .get(format!("{site}/desk"))
-        .header(header::ACCEPT, "text/html");
-    let page = authenticated(session, request, false).await?;
+    let get = |path: &str| -> Result<RequestBuilder> {
+        let request = http()?.get(format!("{site}{path}"));
+        Ok(request.header(header::ACCEPT, "text/html"))
+    };
+    // v15 has its desk at /app, and redirects /desk there or does not know it.
+    let page = match authenticated(session, get("/desk")?, false).await {
+        Err(e) if matches!(e.kind, ErrorKind::Validation | ErrorKind::NotFound) => {
+            authenticated(session, get("/app")?, false).await?
+        }
+        page => page?,
+    };
     let (raw, token) =
         boot::extract(std::str::from_utf8(&page).map_err(|e| ApiError::parse("a desk page", e))?)?;
     if let Session::Cookie { csrf, .. } = session {

@@ -135,7 +135,8 @@ suspend fun FormModel.fillItem(row: JSONObject, fields: List<JSONObject>, given:
         for (k in context) if (doc.str(k).isNotBlank()) ctx.put(k, doc.opt(k))
         if (dt == "Quotation") { ctx.put("quotation_to", doc.str("quotation_to")); if (doc.str("quotation_to") == "Customer") ctx.put("customer", doc.str("party_name")) }
         if ("uom" in given) ctx.put("uom", row.str("uom"))
-        app.get("erpnext.stock.get_item_details.get_item_details", obj("ctx" to ctx.toString())).optJSONObject("message")?.also {
+        // v16 calls it ctx, v15 args. The server drops the one it does not know.
+        app.get("erpnext.stock.get_item_details.get_item_details", obj("ctx" to ctx.toString(), "args" to ctx.toString())).optJSONObject("message")?.also {
             if (it.num("rate") == 0.0) it.put("rate", rounded(it.num("price_list_rate") * (1 - it.num("discount_percentage") / 100), 6))
         }
     } else app.get("frappe.client.get_value", obj("doctype" to "Item", "filters" to obj("name" to code).toString(), "fieldname" to JSONArray(listOf("item_name", "stock_uom", "description", "item_group")).toString()))

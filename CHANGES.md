@@ -1,5 +1,10 @@
 # Changes
 
+## Next
+
+- **Sites on Frappe and ERPNext v15:** fixed item details not filling in, sign-in failing, item details not filling in, job card timers not starting, job card lists not loading, and reports not exporting to Excel or CSV. Changing item rows in many documents at once is no longer offered there, because v15 cannot do it. Tried on a throwaway v15 site.
+- **Changing many documents at once** where a workflow is in use now reads the list's "allow edit" setting instead of showing an error.
+
 ## 0.2.0 • 2026-12-23
 
 A new look, drawn from the web desk: white pages, no boxes, and colour only where it says something.

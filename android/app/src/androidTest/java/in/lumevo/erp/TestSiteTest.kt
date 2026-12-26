@@ -536,7 +536,7 @@ class TestSiteTest {
 
     @Test fun reportsLeaveAsSpreadsheets() {
         for ((format, start) in listOf("Excel" to "PK", "CSV" to "")) {
-            val out = String(runBlocking { withContext(Dispatchers.Main) { app.media.fetch("/api/method/frappe.desk.query_report.export_query", obj("report_name" to "Sales Order Trends", "file_format_type" to format,
+            val out = String(runBlocking { withContext(Dispatchers.Main) { app.media.fetch("/api/method/frappe.desk.query_report.export_query", obj("report_name" to "Sales Order Trends", "file_format_type" to format, "visible_idx" to "[]",
                 "filters" to obj("company" to company, "period" to "Yearly", "based_on" to "Item", "fiscal_year" to app.today.take(4)).toString())) } })
             assertTrue(format + ": " + out.take(80), out.startsWith(start) && out.length > 100)
         }

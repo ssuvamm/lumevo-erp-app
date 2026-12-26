@@ -285,3 +285,33 @@ async fn files_and_site_boundary() {
     assert_eq!(req[2].headers["x-frappe-csrf-token"], "csrf1");
     assert_eq!(req[3].headers["cookie"], "sid=abc");
 }
+
+#[tokio::test]
+async fn v15_keeps_its_desk_at_app() {
+    let moved = ("301 Moved Permanently\r\nLocation: /app", &b""[..]);
+    let expired = ("301 Moved Permanently\r\nLocation: /login", &b""[..]);
+    let (site, log) = server(vec![
+        (LOGIN, br#"{"message":"Logged In"}"#),
+        moved,
+        (OK, DESK),
+        ("404 Not Found", b""),
+        (OK, DESK),
+        moved,
+        expired,
+    ])
+    .await;
+    let login = dispatch(&json!({"op":"password","site":site,"usr":"test","pwd":"a"}))
+        .await
+        .unwrap();
+    assert_eq!(login["data"]["user"], "tester");
+    let boot = json!({"op":"boot","site":site,"session":login["session"]});
+    assert_eq!(dispatch(&boot).await.unwrap()["data"], login["data"]);
+    assert_eq!(
+        dispatch(&boot).await.unwrap_err().kind,
+        ErrorKind::AuthExpired
+    );
+    let req = log.await.unwrap();
+    for (i, path) in [(1, "/desk"), (2, "/app"), (4, "/app"), (6, "/app")] {
+        assert!(req[i].line.starts_with(&format!("GET {path} ")));
+    }
+}
