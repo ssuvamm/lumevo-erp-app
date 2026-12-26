@@ -111,6 +111,13 @@ class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial
         return docs.mapIndexed { i, d -> app.listRow(m, columns, d, text.getOrNull(i) ?: JSONObject(), sort) }
     }
 
+    /** The document beside the list was changed. Its row says the new state and keeps its place. */
+    fun refresh(name: String) = scope.launch {
+        val new = try { app.listRows(dt, listOf(name))[name] } catch (_: ErpError) { null } ?: return@launch
+        val i = rows.indexOfFirst { it.name == name }
+        if (i >= 0) rows[i] = ListRow(name, new.title, new.detail, new.figure, new.status, new.tone, new.time, new.stage, rows[i].at)
+    }
+
     fun next() {
         if (busy || !more || error != null) return
         busy = true
@@ -177,9 +184,15 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
     val near by remember { derivedStateOf { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > state.layoutInfo.totalItemsCount - 12 } }
     LaunchedEffect(near, model.rows.size) { if (near && model.rows.isNotEmpty()) model.next() }
     val picking = model.picked.isNotEmpty() || model.progress != null
-    BackHandler(picking) { if (model.progress == null) model.picked = emptySet() else app.back() }
+    fun leave() { if (app.closeAbove(entry)) app.back() }
+    BackHandler(picking) { if (model.progress == null) model.picked = emptySet() else leave() }
+    // On a wide screen the document chosen here is open beside the list.
+    val beside = app.stack.getOrNull(app.stack.indexOf(entry) + 1)
+    val chosen = (beside?.screen as? Screen.Doc)?.takeIf { it.dt == dt }?.name
+    val changed = beside?.form?.let { it.version; it.doc.str("modified") }.orEmpty()
+    LaunchedEffect(chosen, changed) { if (chosen != null && changed.isNotBlank()) model.refresh(chosen) }
 
-    Page(app, if (picking) "${model.picked.size} selected" else plural(dt), onTitle = if (picking) null else ({ sheet = "module" }), onBack = if (picking && model.progress == null) ({ model.picked = emptySet() }) else null, bottom = { if (picking) PickBar(model) { sheet = "bulk" } }, actions = {
+    Page(app, if (picking) "${model.picked.size} selected" else plural(dt), onTitle = if (picking) null else ({ sheet = "module" }), onBack = if (picking && model.progress == null) ({ model.picked = emptySet() }) else ::leave, bottom = { if (picking) PickBar(model) { sheet = "bulk" } }, actions = {
         if (picking) return@Page
         IconBtn(if (searching) "x" else "search", if (searching) "Close search" else "Search $dt") {
             searching = !searching
@@ -187,7 +200,7 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
         }
         val used = model.filters.count { it.optString(0) !in listOf("status", "docstatus") }
         IconBtn("list-filter", if (used > 0) "Filters, $used in use" else "Filters", badge = used > 0) { sheet = "filters" }
-        if (app.writable && app.can("create", dt)) NewButton("New $dt") { app.create(dt) }
+        if (app.writable && app.can("create", dt)) NewButton("New $dt") { if (app.closeAbove(entry)) app.create(dt) }
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (searching) SearchBox(model.query, "Search $dt", Modifier.padding(horizontal = gutter)) { model.query = it; model.reload(350) }
@@ -202,7 +215,8 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
                             if (first) Txt(group, Type.smallStrong, erp.faint, Modifier.padding(start = gutter, top = if (i == 0) 6.dp else 20.dp, bottom = 2.dp).semantics { heading() })
                             else if (i > 0) Divider()
                             Column(Modifier.fillMaxWidth()
-                                .combinedClickable(onLongClickLabel = "Select", onLongClick = if (app.writable || app.can("print", dt) || app.can("export", dt)) ({ model.pick(r.name) }) else null) { if (picking) model.pick(r.name) else app.openDoc(dt, r.name) }) {
+                                .then(if (r.name == chosen) Modifier.background(erp.chosen).semantics { selected = true } else Modifier)
+                                .combinedClickable(onLongClickLabel = "Select", onLongClick = if (app.writable || app.can("print", dt) || app.can("export", dt)) ({ model.pick(r.name) }) else null) { if (picking) model.pick(r.name) else if (app.stack.last().screen != Screen.Doc(dt, r.name) && app.closeAbove(entry)) app.openDoc(dt, r.name) }) {
                                 if (picking) Row(Modifier.semantics { selected = r.name in model.picked }.padding(start = gutter), verticalAlignment = Alignment.CenterVertically) {
                                     val on = r.name in model.picked
                                     ErpIcon(if (on) "circle-check" else "circle", if (on) erp.accent else erp.faint, 22.dp)

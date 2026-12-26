@@ -257,6 +257,14 @@ class App(val activity: MainActivity) {
         if (old != null) { stack.remove(old); old.scope.cancel() }
     }
 
+    /** Close what was opened from a screen still in sight beside it. Never at the cost of unsaved typing. */
+    fun closeAbove(entry: Entry): Boolean {
+        val at = stack.indexOf(entry)
+        if (stack.drop(at + 1).any { it.unsaved != null || it.form?.dirty == true }) { say("Save or discard your changes first."); return false }
+        while (stack.lastIndex > at) back()
+        return true
+    }
+
     private fun closeAll() {
         stack.forEach { it.scope.cancel() }
         stack.clear()

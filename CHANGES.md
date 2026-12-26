@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- **Tablets and landscape:** on a wide screen a list stays in sight, with the document you choose beside it.
+
 ## 0.2.0 • 2026-12-23
 
 A new look, drawn from the web desk: white pages, no boxes, and colour only where it says something.
