@@ -30,6 +30,7 @@ Phone: realme RMX3031, Android 13. Test site: ERPNext v16.64.0 in Docker on a de
 ## Not proven yet
 
 - **HR and CRM on a server**: attendance, leave, expense claims, CRM leads and deals. They have only met the sample workshop.
+- **Frappe and ERPNext v15** beyond the saving tests. Frappe 15.131.0 and ERPNext 15.129.2 were tried on 26 December 2026 with a throwaway site on an emulator. Selling, buying, making, submitted order changes, cancel and amend, approvals, bulk actions, prints, report export, offline sync, an ended session and a shop floor user passed. In the sweeps, customer and supplier search fails once and falls back to a plain search, Payment Gateway Account does not open without the payments app, and two tax reports need setup. Making a production plan from a sales order has no v15 method. Not tried: a real phone, HR and CRM.
 - **Sign-in variety.** Password with a code, company single sign-on.
 - **Self-update.** The signed 0.1.0 reads the published update feed and accepts its signature. Going from one version to the next needs a second release.
 - **Slow mobile networks**, and documents with hundreds of rows.

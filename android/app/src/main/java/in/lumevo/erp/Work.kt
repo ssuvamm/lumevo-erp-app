@@ -40,7 +40,8 @@ fun runningJob(app: App, entry: Entry): Load<List<JSONObject>>? {
     if (!app.can("read", "Job Card")) return null
     val load = entry.model("running") {
         Load(entry.scope) { saved ->
-            app.rows("Job Card", listOf("name", "operation", "item_name", "production_item", "for_quantity", "total_completed_qty", "is_paused", "modified"),
+            // "*" because v15 has no is_paused, and refuses a list that names it.
+            app.rows("Job Card", listOf("*"),
                 where("status" to "Work In Progress", "docstatus" to 0, "modified_by" to app.user), limit = 1, saved = saved).filterNot { it.flag("is_paused") }
         }
     }

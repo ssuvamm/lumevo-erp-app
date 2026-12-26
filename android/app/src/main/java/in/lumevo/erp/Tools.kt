@@ -32,7 +32,7 @@ private const val ORDER = "erpnext.manufacturing.doctype.work_order.work_order."
 fun ToolScreen(app: App, entry: Entry, name: String) {
     when (name) {
         "jobs" -> Board(app, entry, "Job cards", "Job Card", listOf("Running" to "Work In Progress", "Open" to "Open", "Ready" to "Material Transferred"),
-            listOf("name", "operation", "workstation", "production_item", "item_name", "for_quantity", "total_completed_qty", "status", "modified", "is_paused"),
+            listOf("*"), // v15 has no is_paused, and refuses a list that names it.
             { it.str("operation").ifBlank { it.str("name") } }, { listOf(it.str("item_name").ifBlank { it.str("production_item") }, it.str("workstation"), it.str("name")) }, "total_completed_qty", "for_quantity")
         "orders" -> Board(app, entry, "Production", "Work Order", listOf("In process" to "In Process", "Not started" to "Not Started", "Reserved" to "Stock Reserved"),
             listOf("name", "production_item", "item_name", "qty", "produced_qty", "material_transferred_for_manufacturing", "status", "modified", "expected_delivery_date", "stock_uom"),
@@ -249,7 +249,10 @@ fun FormModel.timeLog(args: JSONObject, said: String) = app.run(scope) {
     if (now != doc.str("modified")) { load(); throw ErpError("conflict", "Someone else just changed this job. Look again before you continue.") }
     args.put("job_card_id", name).put(if (args.has("employees")) "start_time" else "complete_time", app.now)
     subStep(this, JobSteps(this)).let { if (it.isNotBlank()) args.put("sub_operation", it) }
-    serverMethod(said, JOB + "make_time_log", obj("kwargs" to args.toString()))
+    // v15 keeps the state of the timer in the status, as its desk sends it. v16 does not read it.
+    args.put("status", if (args.has("employees")) (if (doc.str("status") == "On Hold") "Resume Job" else "Work In Progress") else if (args.num("completed_qty") == 0.0) "On Hold" else "Complete")
+    // v16 calls it kwargs, v15 args.
+    serverMethod(said, JOB + "make_time_log", obj("kwargs" to args.toString(), "args" to args.toString()))
 }
 
 fun FormModel.resumeJob() = serverMethod("Running again", "run_doc_method", obj("dt" to "Job Card", "dn" to name, "method" to "resume_job", "args" to "{}"))

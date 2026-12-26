@@ -93,7 +93,9 @@ private class Wide(val field: JSONObject, val table: JSONObject?) { val label = 
 private fun wide(m: FormModel): List<Wide> {
     fun open(f: JSONObject) = f.str("fieldname").isNotBlank() && f.str("fieldtype") !in layout + FormModel.tables + single && !f.flag("hidden") && !f.flag("read_only") && !f.flag("is_virtual")
     val fields = m.meta.rows("fields")
-    val rows = fields.filter { it.str("fieldtype") == "Table" }.flatMap { t -> m.child(t)?.rows("fields").orEmpty().filter(::open).map { Wide(it, t) } }
+    // v15 cannot change rows of many documents. It reports success and leaves them as they were.
+    val old = m.app.boot?.optJSONObject("versions")?.str("frappe").orEmpty().startsWith("15.")
+    val rows = fields.filter { !old && it.str("fieldtype") == "Table" }.flatMap { t -> m.child(t)?.rows("fields").orEmpty().filter(::open).map { Wide(it, t) } }
     return (fields.filter(::open).map { Wide(it, null) }).sortedBy { it.label.lowercase() } + rows.sortedBy { it.label.lowercase() }
 }
 
@@ -117,7 +119,7 @@ fun BulkSheets(list: ListModel, sheet: String, open: (String) -> Unit) {
                 if (!workflow || !app.writable) return@LaunchedEffect
                 try {
                     moves = app.post("frappe.model.workflow.get_common_transition_actions", obj("docs" to JSONArray(list.picked.map { obj("doctype" to dt, "name" to it) }), "doctype" to dt)).optJSONArray("message").strings()
-                    free = app.get("frappe.desk.doctype.list_view_settings.list_view_settings.get_list_settings", obj("doctype" to dt)).optJSONObject("message")?.flag("allow_edit") == true
+                    free = app.get("frappe.desk.listview.get_list_settings", obj("doctype" to dt)).optJSONObject("message")?.flag("allow_edit") == true
                 } catch (e: ErpError) { app.say(e.message.orEmpty()) }
             }
             val stages = list.rows.filter { it.name in list.picked }.map { it.stage }.toSet()

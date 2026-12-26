@@ -214,7 +214,7 @@ class ReportModel(private val app: App, private val scope: CoroutineScope, val n
         val file = name.replace(Regex("[^\\p{L}\\p{N} _.-]"), "_").take(70)
         app.say("Getting $file…")
         val sheet = if (builder != null) null else try {
-            app.media.fetch("/api/method/frappe.desk.query_report.export_query", obj("report_name" to name, "filters" to sent().toString(), "file_format_type" to format))
+            app.media.fetch("/api/method/frappe.desk.query_report.export_query", obj("report_name" to name, "filters" to sent().toString(), "file_format_type" to format, "visible_idx" to "[]"))
         } catch (e: ErpError) { if (e.kind != "not_found") throw e else null }
         // The server has no file for reports it prepares in the background, or for saved lists. What is on screen is complete, so it becomes the file.
         if (sheet != null) app.media.offer(file + if (format == "CSV") ".csv" else ".xlsx", sheet) else app.media.offer("$file.csv", csv().toByteArray())
