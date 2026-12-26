@@ -55,7 +55,7 @@ Use the sample workshop, or a throwaway site with a signed build that allows cha
 | Shop floor | Start, pause and resume a job, record output, move materials, record production, stock check, scan a batch |
 | Offline | Save a new draft with no connection, reconnect, send it, and change the same document in the desk first |
 | Reports | Filters, sorting, sideways scrolling, export |
-| Wide screens | On a tablet and a phone in landscape: choose rows with a list beside the document, rotate while editing, try another row with unsaved changes, submit and watch the row, Back |
+| Wide screens | On a tablet and a phone in landscape: choose rows with a list beside the document, rotate while editing, try another row with unsaved changes, submit and watch the row, create and delete one, act on several with one open, Back; then Home, a narrow and a wide report |
 | Alerts | Receive one with the app closed, open it, mark all as read |
 | Looks | Light, dark, largest text, TalkBack on the sign-in, list, document and form screens |
 | Updates | Upgrade from one signed version to the next, and refuse a tampered file |

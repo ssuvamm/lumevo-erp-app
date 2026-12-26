@@ -83,7 +83,7 @@ fun WorkScreen(app: App, entry: Entry) {
     Column(Modifier.fillMaxSize()) {
         RootTitle("Work")
         PullToRefreshBox(todos.busy && todos.data != null, { todos.reload(); job?.reload() }, Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(gutter, 4.dp, gutter, 24.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).readable().padding(gutter, 4.dp, gutter, 24.dp)) {
                 job?.data?.firstOrNull()?.let { Box(Modifier.padding(bottom = 14.dp)) { RunningJob(app, it) } }
                 run {
                     val open = todos.data.orEmpty()

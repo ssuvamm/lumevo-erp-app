@@ -58,6 +58,7 @@ class Entry(val screen: Screen) {
     /** Typed before Android closed the app, and not saved. */
     var unsaved: JSONObject? = null
     val form get() = models["form"] as? FormModel
+    val list get() = models["list"] as? ListModel
 
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> model(key: String, make: () -> T): T = models.getOrPut(key, make) as T
@@ -263,6 +264,18 @@ class App(val activity: MainActivity) {
         if (stack.drop(at + 1).any { it.unsaved != null || it.form?.dirty == true }) { say("Save or discard your changes first."); return false }
         while (stack.lastIndex > at) back()
         return true
+    }
+
+    /** Lists still open show what was added or removed since they were read. */
+    fun changed(dt: String) = stack.forEach { e -> e.list?.takeIf { it.dt == dt }?.let { it.reload(keep = it.rows.size) } }
+
+    /** Documents open while something was done to them from a list. Unsaved typing is left alone. */
+    fun reread(dt: String, names: Set<String>, deleted: Boolean) {
+        for (e in stack.toList()) {
+            val s = e.screen as? Screen.Doc ?: continue
+            if (s.dt != dt || s.name !in names || e.unsaved != null || e.form?.dirty == true) continue
+            if (deleted) { stack.remove(e); e.scope.cancel() } else e.form?.load()
+        }
     }
 
     private fun closeAll() {

@@ -66,7 +66,8 @@ class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial
     private suspend fun spec(m: JSONObject, start: Int): JSONObject = app.rust("list", obj(
         "meta" to m, "filters" to JSONArray(filters), "query" to query.trim(), "sort" to sort, "dir" to dir, "start" to start))
 
-    fun reload(wait: Long = 0) {
+    /** [keep]: how many rows to read again, so a long list does not fall back to its first page. */
+    fun reload(wait: Long = 0, keep: Int = 0) {
         job?.cancel()
         error = null
         busy = true
@@ -76,17 +77,18 @@ class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial
             try {
                 // The saved page is worth showing only for the list as it opens.
                 if (rows.isEmpty() && query.isBlank()) try { show(true) } catch (_: ErpError) { /* First visit. */ }
-                show(false)
+                show(false, keep)
             } catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.readable() }
             busy = false
         }
     }
 
-    private suspend fun show(saved: Boolean) {
+    private suspend fun show(saved: Boolean, keep: Int = 0) {
         val m = app.meta(dt, saved).getJSONObject("meta")
         meta = m
         val spec = spec(m, 0)
         standard = spec.rows("standard")
+        if (keep > PAGE) spec.getJSONObject("params").put("page_length", keep.toString())
         if (sort.isBlank()) spec.optJSONArray("sort")?.let { sort = it.optString(0); dir = it.optString(1) }
         val page = page(m, spec, saved)
         rows.clear()
@@ -105,7 +107,7 @@ class ListModel(val app: App, val scope: CoroutineScope, val dt: String, initial
     private suspend fun page(m: JSONObject, spec: JSONObject, saved: Boolean): List<ListRow> {
         val docs = app.get("frappe.desk.reportview.get_list", spec.getJSONObject("params"), saved).rows("message")
         fetched = docs.size + if (spec.optJSONObject("params")?.str("start") == "0") 0 else fetched
-        more = docs.size == PAGE
+        more = docs.size.toString() == spec.getJSONObject("params").str("page_length")
         val text = app.rustRows(obj("meta" to m, "docs" to JSONArray(docs), "boot" to app.lite))
         val columns = spec.rows("columns")
         return docs.mapIndexed { i, d -> app.listRow(m, columns, d, text.getOrNull(i) ?: JSONObject(), sort) }
@@ -183,12 +185,14 @@ fun ListScreen(app: App, entry: Entry, dt: String, initial: JSONArray) {
     val state = rememberLazyListState()
     val near by remember { derivedStateOf { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > state.layoutInfo.totalItemsCount - 12 } }
     LaunchedEffect(near, model.rows.size) { if (near && model.rows.isNotEmpty()) model.next() }
+    // A list left at its top stays there when something new comes in above.
+    LaunchedEffect(model.rows.firstOrNull()?.name) { if (state.firstVisibleItemIndex <= 1) state.scrollToItem(0) }
     val picking = model.picked.isNotEmpty() || model.progress != null
     fun leave() { if (app.closeAbove(entry)) app.back() }
     BackHandler(picking) { if (model.progress == null) model.picked = emptySet() else leave() }
     // On a wide screen the document chosen here is open beside the list.
-    val beside = app.stack.getOrNull(app.stack.indexOf(entry) + 1)
-    val chosen = (beside?.screen as? Screen.Doc)?.takeIf { it.dt == dt }?.name
+    val beside = app.stack.drop(app.stack.indexOf(entry) + 1).lastOrNull { (it.screen as? Screen.Doc)?.dt == dt }
+    val chosen = (beside?.screen as? Screen.Doc)?.name
     val changed = beside?.form?.let { it.version; it.doc.str("modified") }.orEmpty()
     LaunchedEffect(chosen, changed) { if (chosen != null && changed.isNotBlank()) model.refresh(chosen) }
 

@@ -310,7 +310,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         dirty = false
         editing = false
         name = saved.str("name")
-        if (wasFresh) app.replace(Screen.Doc(dt, name)) else read(false)
+        if (wasFresh) { app.replace(Screen.Doc(dt, name)); app.changed(dt) } else read(false)
     }
 
     fun move(action: String) = work {
@@ -319,7 +319,7 @@ class FormModel(val app: App, val scope: CoroutineScope, val dt: String, name: S
         read(false)
     }
 
-    fun delete() = work({ app.back() }) { app.post("frappe.client.delete", obj("doctype" to dt, "name" to name)); app.say("Deleted $name") }
+    fun delete() = work({ app.back(); app.changed(dt) }) { app.post("frappe.client.delete", obj("doctype" to dt, "name" to name)); app.say("Deleted $name") }
 
     fun copy(amend: Boolean) = app.run(scope) { app.create(dt, evaluate(if (amend) "amend" else "duplicate").getJSONObject("doc")) }
 

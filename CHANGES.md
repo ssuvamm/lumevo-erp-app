@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Tablets and landscape:** on a wide screen a list stays in sight, with the document you choose beside it.
+- **Wide screens:** Home, reports and other single screens keep to a column in the middle.
+- **Lists stay current:** they follow documents you create or delete, and an open document follows what you do to several at once.
 
 ## 0.2.0 • 2026-12-23
 
